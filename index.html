@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL-CheckMate</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-blue-600 text-white p-2 rounded-lg shadow-sm">
+                    <i class="fa-solid fa-list-check text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-900 tracking-tight">URL-CheckMate</h1>
+                    <p class="text-xs text-slate-500 font-medium">By Kmgstudio</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <a href="#" onclick="alert('FileBridgeなどの他のツールへのリンクをここに配置できます')" class="hidden sm:flex items-center gap-2 text-sm text-slate-600 hover:text-blue-600 transition-colors px-3 py-2 rounded-md hover:bg-slate-50">
+                    <i class="fa-solid fa-share-nodes"></i> Other Apps
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div class="grid lg:grid-cols-3 gap-8">
+            
+            <!-- Input Section -->
+            <div class="lg:col-span-1 space-y-6">
+                <div class="glass-panel rounded-xl shadow-sm p-6">
+                    <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square text-blue-500"></i>
+                        URL入力
+                    </h2>
+                    <p class="text-sm text-slate-500 mb-2">チェックしたいURLを1行ずつ入力してください。</p>
+                    <textarea id="urlInput" class="font-mono text-sm w-full h-64 p-4 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none resize-none transition-shadow bg-slate-50" placeholder="https://example.com&#10;https://google.com&#10;https://kmgstudio.com/404page"></textarea>
+                    
+                    <div class="mt-4 flex flex-col gap-3">
+                        <div class="flex items-center justify-between bg-blue-50 p-3 rounded-lg border border-blue-100">
+                            <div class="flex items-center gap-2 cursor-help" title="ブラウザのCORS制約を回避するためにプロキシを使用します。OFFの場合、正確なステータスが取れないことがあります。">
+                                <span class="text-sm font-medium text-blue-800">CORS回避モード</span>
+                                <i class="fa-regular fa-circle-question text-blue-400 text-xs"></i>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="corsToggle" class="sr-only peer" checked>
+                                <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+
+                        <button onclick="startCheck()" id="checkBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-play"></i> チェック開始
+                        </button>
+                        <button onclick="clearAll()" class="w-full bg-white hover:bg-slate-50 text-slate-700 font-medium py-2 px-4 rounded-lg border border-slate-300 transition-colors">
+                            クリア
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Card -->
+                <div class="glass-panel rounded-xl shadow-sm p-6">
+                    <h3 class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">ステータス概要</h3>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-green-50 p-3 rounded-lg border border-green-100">
+                            <div class="text-2xl font-bold text-green-600" id="countSuccess">0</div>
+                            <div class="text-xs text-green-800 font-medium">正常 (200)</div>
+                        </div>
+                        <div class="bg-red-50 p-3 rounded-lg border border-red-100">
+                            <div class="text-2xl font-bold text-red-600" id="countError">0</div>
+                            <div class="text-xs text-red-800 font-medium">エラー (4xx/5xx)</div>
+                        </div>
+                        <div class="bg-yellow-50 p-3 rounded-lg border border-yellow-100">
+                            <div class="text-2xl font-bold text-yellow-600" id="countRedirect">0</div>
+                            <div class="text-xs text-yellow-800 font-medium">リダイレクト他</div>
+                        </div>
+                        <div class="bg-slate-100 p-3 rounded-lg border border-slate-200">
+                            <div class="text-2xl font-bold text-slate-600" id="countTotal">0</div>
+                            <div class="text-xs text-slate-800 font-medium">総数</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="resultsSection" class="lg:col-span-2 flex flex-col h-full">
+                <div class="glass-panel rounded-xl shadow-sm flex flex-col h-full overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-white">
+                        <h2 class="font-semibold flex items-center gap-2">
+                            <i class="fa-solid fa-poll text-blue-500"></i>
+                            解析結果
+                        </h2>
+                        <div class="flex gap-2">
+                            <div id="loadingIndicator" class="hidden items-center gap-2 text-sm text-blue-600 mr-2">
+                                <i class="fa-solid fa-circle-notch fa-spin"></i> 解析中...
+                            </div>
+                            <button onclick="exportCSV()" id="exportBtn" disabled class="text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                                <i class="fa-solid fa-download mr-1"></i> CSV出力
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Progress Bar -->
+                    <div class="w-full bg-slate-100 h-1">
+                        <div id="progressBar" class="bg-blue-600 h-1 transition-all duration-300" style="width: 0%"></div>
+                    </div>
+
+                    <!-- Table Header -->
+                    <div class="grid grid-cols-12 gap-4 p-3 bg-slate-50 text-xs font-semibold text-slate-500 border-b border-slate-200">
+                        <div class="col-span-2 text-center">STATUS</div>
+                        <div class="col-span-8">URL</div>
+                        <div class="col-span-2 text-right">TIME</div>
+                    </div>
+
+                    <!-- Result List Container -->
+                    <div id="resultsContainer" class="flex-grow overflow-y-auto p-0 bg-white min-h-[400px]">
+                        <!-- Empty State -->
+                        <div id="emptyState" class="h-full flex flex-col items-center justify-center text-slate-400 p-10">
+                            <i class="fa-solid fa-magnifying-glass-chart text-5xl mb-4 text-slate-200"></i>
+                            <p class="text-sm">URLを入力してチェックを開始してください</p>
+                        </div>
+                        
+                        <!-- List Items will be injected here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="text-sm text-slate-500">
+                &copy; 2025 Kmgstudio Development.
+            </div>
+            <div class="flex gap-4 text-slate-400">
+                <i class="fa-solid fa-code hover:text-blue-500 cursor-pointer transition-colors" title="Developed with HTML5 & Tailwind"></i>
+                <i class="fa-solid fa-shield-halved hover:text-blue-500 cursor-pointer transition-colors" title="Secure Client-side Processing"></i>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // DOM Elements
+        const urlInput = document.getElementById('urlInput');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const emptyState = document.getElementById('emptyState');
+        const checkBtn = document.getElementById('checkBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const progressBar = document.getElementById('progressBar');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const corsToggle = document.getElementById('corsToggle');
+
+        // Stats Elements
+        const countSuccess = document.getElementById('countSuccess');
+        const countError = document.getElementById('countError');
+        const countRedirect = document.getElementById('countRedirect');
+        const countTotal = document.getElementById('countTotal');
+
+        let resultsData = [];
+        let isProcessing = false;
+
+        // Utility: Validate URL
+        function isValidUrl(string) {
+            try {
+                new URL(string);
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        // Logic: Clear All
+        function clearAll() {
+            if(isProcessing) return;
+            urlInput.value = '';
+            resultsData = [];
+            resultsContainer.innerHTML = '';
+            resultsContainer.appendChild(emptyState);
+            updateStats();
+            progressBar.style.width = '0%';
+            exportBtn.disabled = true;
+        }
+
+        // Logic: Update Stats
+        function updateStats() {
+            const success = resultsData.filter(r => r.status >= 200 && r.status < 300).length;
+            const error = resultsData.filter(r => r.status >= 400 || r.status === 0 || r.status === 'ERR').length;
+            const redirect = resultsData.filter(r => r.status >= 300 && r.status < 400).length;
+            
+            countSuccess.textContent = success;
+            countError.textContent = error;
+            countRedirect.textContent = redirect;
+            countTotal.textContent = resultsData.length;
+        }
+
+        // Logic: Create Result Row
+        function createResultRow(result) {
+            const div = document.createElement('div');
+            div.className = "grid grid-cols-12 gap-4 p-3 border-b border-slate-100 hover:bg-slate-50 transition-colors items-center text-sm animate-fade-in";
+            
+            // Determine Badge Color
+            let badgeClass = "bg-slate-100 text-slate-600";
+            let icon = "fa-circle-question";
+
+            if (result.status >= 200 && result.status < 300) {
+                badgeClass = "bg-green-100 text-green-700 border border-green-200";
+                icon = "fa-check";
+            } else if (result.status >= 300 && result.status < 400) {
+                badgeClass = "bg-yellow-100 text-yellow-700 border border-yellow-200";
+                icon = "fa-arrow-right";
+            } else if (result.status >= 400 && result.status < 500) {
+                badgeClass = "bg-red-100 text-red-700 border border-red-200";
+                icon = "fa-exclamation-circle";
+            } else if (result.status >= 500) {
+                badgeClass = "bg-purple-100 text-purple-700 border border-purple-200";
+                icon = "fa-server";
+            } else {
+                badgeClass = "bg-gray-200 text-gray-700 border border-gray-300"; // Error/Network
+                icon = "fa-ban";
+            }
+
+            div.innerHTML = `
+                <div class="col-span-2 flex justify-center">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${badgeClass}">
+                        <i class="fa-solid ${icon} text-[10px]"></i> ${result.status}
+                    </span>
+                </div>
+                <div class="col-span-8 truncate font-mono text-slate-700" title="${result.url}">
+                    <a href="${result.url}" target="_blank" class="hover:underline hover:text-blue-600">${result.url}</a>
+                    ${result.message ? `<span class="ml-2 text-xs text-slate-400">(${result.message})</span>` : ''}
+                </div>
+                <div class="col-span-2 text-right text-slate-400 text-xs">
+                    ${result.time}ms
+                </div>
+            `;
+            return div;
+        }
+
+        // Logic: Check Single URL (Revised for Robustness)
+        async function checkSingleUrl(url, useProxy) {
+            const startTime = performance.now();
+            let status = 0;
+            let message = '';
+
+            if (useProxy) {
+                try {
+                    // Try Primary Proxy: allorigins.win
+                    const proxyUrl = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}&disableCache=true`;
+                    const response = await fetch(proxyUrl);
+                    
+                    if (!response.ok) throw new Error('Proxy error');
+                    
+                    const data = await response.json();
+                    if (data.status && data.status.http_code) {
+                        status = data.status.http_code;
+                    } else {
+                        status = data.contents ? 200 : 0; 
+                    }
+                } catch (e1) {
+                    // Try Fallback Proxy: corsproxy.io
+                    try {
+                        const fallbackUrl = `https://corsproxy.io/?${encodeURIComponent(url)}`;
+                        // Note: corsproxy.io returns the actual page, so we check the fetch status
+                        const response = await fetch(fallbackUrl, { method: 'HEAD', cache: 'no-cache' });
+                        status = response.status;
+                    } catch (e2) {
+                        status = 'ERR';
+                        message = 'Network Error';
+                    }
+                }
+            } else {
+                // Direct Fetch Mode
+                try {
+                    const response = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+                    status = response.status;
+                } catch (e) {
+                    status = 'ERR';
+                    message = 'CORS/Network Error';
+                }
+            }
+
+            const endTime = performance.now();
+            return {
+                url: url,
+                status: status,
+                time: Math.round(endTime - startTime),
+                message: message
+            };
+        }
+
+        // Logic: Main Process
+        async function startCheck() {
+            if(isProcessing) return;
+            
+            const rawInput = urlInput.value;
+            const urls = rawInput.split('\n').map(u => u.trim()).filter(u => u.length > 0);
+            
+            if (urls.length === 0) {
+                alert('URLを入力してください。');
+                return;
+            }
+
+            // Scroll to Results Section
+            document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+            // UI Reset
+            isProcessing = true;
+            checkBtn.disabled = true;
+            checkBtn.classList.add('opacity-75', 'cursor-wait');
+            exportBtn.disabled = true;
+            loadingIndicator.style.display = 'flex';
+            if (resultsData.length === 0) {
+                emptyState.remove();
+            }
+            
+            resultsContainer.innerHTML = ''; 
+            resultsData = [];
+            
+            const useProxy = corsToggle.checked;
+            let completed = 0;
+
+            for (const url of urls) {
+                if (!isValidUrl(url)) {
+                    const res = { url: url, status: 'INVALID', time: 0, message: 'Invalid URL format' };
+                    resultsData.push(res);
+                    resultsContainer.appendChild(createResultRow(res));
+                } else {
+                    const res = await checkSingleUrl(url, useProxy);
+                    resultsData.push(res);
+                    resultsContainer.appendChild(createResultRow(res));
+                }
+                
+                // Update Progress
+                completed++;
+                const percentage = (completed / urls.length) * 100;
+                progressBar.style.width = `${percentage}%`;
+                updateStats();
+                
+                // Scroll container to bottom
+                resultsContainer.scrollTop = resultsContainer.scrollHeight;
+            }
+
+            // Cleanup
+            isProcessing = false;
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-75', 'cursor-wait');
+            loadingIndicator.style.display = 'none';
+            exportBtn.disabled = false;
+        }
+
+        // Logic: Export CSV
+        function exportCSV() {
+            if (resultsData.length === 0) return;
+
+            const csvContent = "data:text/csv;charset=utf-8," 
+                + "URL,Status,Time(ms),Message\n"
+                + resultsData.map(e => `${e.url},${e.status},${e.time},${e.message}`).join("\n");
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            const filename = `url_check_results_${new Date().toISOString().slice(0,19).replace(/[-:T]/g,'')}.csv`;
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Add CSS Animation
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(5px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .animate-fade-in {
+                animation: fadeIn 0.3s ease-out forwards;
+            }
+        `;
+        document.head.appendChild(style);
+
+    </script>
+</body>
+</html>
